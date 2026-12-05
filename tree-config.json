@@ -90,6 +90,12 @@
       "icon": "🎱",
       "description": "1000個の玉を落として二項分布を可視化"
     },
+    "0D_monte-carlo-pi": {
+      "title": "モンテカルロ法で円周率を求めよう",
+      "category": "数学用ファイル",
+      "icon": "🎯",
+      "description": "ランダムな点で円周率を推定し、誤差を確認"
+    },
     "10_young-experiment": {
       "title": "ヤングの実験",
       "category": "物理用ファイル",
@@ -161,6 +167,12 @@
       "category": "物理用ファイル",
       "icon": "➕",
       "description": "左右から向かい合う2つの波の重ね合わせ（同位相・逆位相）を可視化"
+    },
+    "23_heat-engine": {
+      "title": "熱機関メーカー",
+      "category": "物理用ファイル",
+      "icon": "🔥",
+      "description": "p-Vグラフ上で状態変化をつなげて熱機関をつくる"
     }
   },
   "otherLinks": [

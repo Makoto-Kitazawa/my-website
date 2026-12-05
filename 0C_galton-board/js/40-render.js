@@ -68,4 +68,5 @@ function draw() {
     ctx.arc(p.x, p.y, fr, 0, Math.PI * 2);
     ctx.fill();
   }
+  drawGuide();
 }

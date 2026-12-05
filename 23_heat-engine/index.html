@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>熱機関メーカー</title>
+  <link rel="icon" type="image/svg+xml" href="../_common_/favicon.svg">
+  <meta name="project:title" content="熱機関メーカー">
+  <meta name="project:category" content="物理用ファイル">
+  <meta name="project:icon" content="🔥">
+  <meta name="project:description" content="p-Vグラフ上で状態変化をつなげて熱機関をつくる">
+  <meta name="project:status" content="beta">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="../_common_/style_slide-menu.css">
+</head>
+<body>
+  <div id="app">
+    <aside id="infoPanel">
+      <h1>熱機関メーカー</h1>
+      <p class="lead">p-Vグラフの点をタップして、状態変化を選びましょう。</p>
+      <ol class="steps">
+        <li>点をタップ</li>
+        <li>変化の種類を選ぶ</li>
+        <li>補助線上の点を選ぶ（碁盤の線との交点）</li>
+        <li>「決定」で次の状態へ</li>
+      </ol>
+      <div id="selectionInfo" class="selection-info"></div>
+    <div id="chooseBar" class="choose-bar" hidden>
+      <div id="chooseTitle" class="choose-title"></div>
+      <label id="slopeRow" class="slope-row" hidden>傾き
+        <input type="range" id="slopeRange" min="-3" max="3" step="0.5" value="1">
+        <span id="slopeValue">+1.0</span>
+      </label>
+      <div class="choose-hint">補助線上の大きな点（碁盤の線との交点）をタップ、またはなぞって選びます</div>
+    </div>
+
+      <table id="stateTable">
+        <thead><tr><th>状態</th><th>p</th><th>V</th><th>T/T₀</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <canvas id="cylCanvas"></canvas>
+      <div class="note">単位は始めの点 (p₀, V₀) を 1 とした比。温度は pV に比例（T₀ = p₀V₀ のとき 1）。断熱変化は単原子分子理想気体（γ = 5/3）。</div>
+      <div class="panel-buttons">
+        <button id="pauseBtn" hidden>一時停止</button>
+        <button id="undoBtn">ひとつ戻る</button>
+        <button id="resetBtn">最初から</button>
+      </div>
+      <label class="opt"><input type="checkbox" id="calcToggle">計算の様子を表示（内部エネルギー・仕事）</label>
+    </aside>
+
+    <div id="graphWrap">
+      <canvas id="canvas"></canvas>
+
+      <div id="actionBar" class="action-bar" hidden>
+        <button id="okBtn">決定</button>
+        <button id="cancelBtn" class="secondary">キャンセル</button>
+      </div>
+
+      <div id="processMenu" class="process-menu" hidden>
+        <button data-type="isochoric">定積変化</button>
+        <button data-type="isobaric">定圧変化</button>
+        <button data-type="isothermal">等温変化</button>
+        <button data-type="adiabatic">断熱変化</button>
+        <button data-type="line">その他の直線</button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="last-updated" id="lastUpdated"></div>
+
+  <script src="js/00-config.js" charset="utf-8"></script>
+  <script src="js/10-physics.js" charset="utf-8"></script>
+  <script src="js/20-render.js" charset="utf-8"></script>
+  <script src="js/30-ui.js" charset="utf-8"></script>
+  <script src="js/40-cycle.js" charset="utf-8"></script>
+  <script src="js/90-main.js" charset="utf-8"></script>
+  <script src="../_common_/js_common.js" charset="utf-8"></script>
+  <script src="../_common_/slide-menu.js" charset="utf-8"></script>
+</body>
+</html>
