@@ -25,7 +25,7 @@
     <div class="controls">
       <div class="controls-row">
         <label><input type="checkbox" id="toggleDots" /> 円非表示</label>
-        <label for="speed">速さ　</label>
+        <label for="speed">波の速さ</label>
         <input type="range" id="speed" min="10" max="500" value="300" />
         <div class="speed-value" id="speedValue">300 px/s</div>
       </div>
@@ -34,7 +34,21 @@
         <label for="frequency">振動数</label>
         <input type="range" id="frequency" min="0" max="8" value="2" step="1" />
         <div class="frequency-value" id="frequencyValue">1.0 Hz</div>
+      </div>
+      <div class="controls-row">
+        <label><input type="checkbox" id="autoDopplerMode" /> 自動ドップラー音源</label>
+        <label for="sourceSpeed">音源速度</label>
+        <input type="range" id="sourceSpeed" min="10" max="600" value="150" />
+        <div class="speed-value" id="sourceSpeedValue">150 px/s</div>
+      </div>
+      <div class="controls-row">
         <label><input type="checkbox" id="observerMode" /> 観測者</label>
+        <label for="observerSpeed">観測者速度</label>
+        <input type="range" id="observerSpeed" min="0" max="500" value="150" />
+        <div class="speed-value" id="observerSpeedValue">150 px/s</div>
+      </div>
+      <div class="controls-row controls-actions">
+        <button type="button" id="pauseBtn">一時停止</button>
       </div>
     </div>
   </div>

@@ -38,30 +38,13 @@ html, body {
     z-index: 1;
 }
 
-.ripple {
+.ripple-canvas {
     position: absolute;
-    box-shadow: 0 0 0 30px rgba(255, 255, 255, 0.6);
-    border-radius: 50%;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
     pointer-events: none;
-    transform: translate(-50%, -50%) scale(0.001);
-    opacity: 1;
-    will-change: transform, opacity;
-    animation: rippleLine var(--ripple-duration, 800ms) linear forwards;
-    -webkit-transform: translate(-50%, -50%) scale(0.001);
-    -webkit-animation: rippleLine var(--ripple-duration, 800ms) linear forwards;
-}
-
-@keyframes rippleLine {
-    0% {
-    transform: translate(-50%, -50%) scale(0.001);
-    opacity: 1;
-    -webkit-transform: translate(-50%, -50%) scale(0.001);
-    }
-    100% {
-    transform: translate(-50%, -50%) scale(1);
-    opacity: 0;
-    -webkit-transform: translate(-50%, -50%) scale(1);
-    }
 }
 
 .hint {
@@ -85,32 +68,31 @@ html, body {
     color: #e2e8f0;
     font-size: 14px;
     background: rgba(0, 0, 0, 0.3);
-    padding: 8px 12px;
+    padding: 10px 14px;
     border-radius: 8px;
-    display: flex;
-    -webkit-display: flex;
-    flex-direction: column;
-    -webkit-flex-direction: column;
+    display: grid;
+    grid-template-columns: auto auto 140px 76px;
+    align-items: center;
+    gap: 8px 12px;
     user-select: none;
     -webkit-user-select: none;
     z-index: 2;
 }
 
-.controls > * + * {
-    margin-top: 8px;
-}
-
+/* 各行を表の行として扱い、スライダーが縦にそろうようにする */
 .controls-row {
-    display: flex;
-    -webkit-display: flex;
-    align-items: center;
-    -webkit-align-items: center;
-    justify-content: flex-start;
-    -webkit-justify-content: flex-start;
+    display: contents;
 }
 
-.controls-row > * + * {
-    margin-left: 12px;
+.controls-actions button {
+    grid-column: 1 / -1;
+    padding: 6px 12px;
+    border: none;
+    border-radius: 6px;
+    background: #38bdf8;
+    color: #0f172a;
+    font-weight: bold;
+    cursor: pointer;
 }
 
 .controls-break {
@@ -119,7 +101,7 @@ html, body {
 }
 
 .controls input[type="range"] {
-    width: 120px;
+    width: 100%;
     -webkit-appearance: slider-horizontal;
 }
 
@@ -164,8 +146,67 @@ html, body {
     z-index: 2;
 }
 
+/* 自動ドップラー音源 */
+.doppler-source {
+    position: fixed;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #f87171;
+    box-shadow: 0 0 12px rgba(248, 113, 113, 0.9);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 3;
+}
+
 /* 観測者モードの5角形（右向き矢印） */
 .observer-pentagon {
+    position: fixed;
+    width: 30px;
+    height: 30px;
+    background: #22c55e;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: none;
+    z-index: 3;
     clip-path: polygon(0% 0%, 60% 0%, 100% 50%, 60% 100%, 0% 100%);
     box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
+}
+/* 波面の通過間隔を残す吹き出し（観測者の上） */
+.obs-bubble {
+    position: fixed;
+    transform: translate(-50%, -100%);
+    min-width: 120px;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.95);
+    color: #0f172a;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 4;
+}
+
+.obs-bubble[hidden] {
+    display: none;
+}
+
+.obs-bubble::after {
+    content: '';
+    position: absolute;
+    left: var(--tail, 50%);
+    bottom: -8px;
+    transform: translateX(-50%);
+    border: 8px solid transparent;
+    border-bottom: 0;
+    border-top-color: rgba(255, 255, 255, 0.95);
+}
+
+.obs-bubble-title {
+    font-weight: bold;
+    color: #15803d;
+    border-bottom: 1px solid #cbd5e1;
+    margin-bottom: 2px;
 }
