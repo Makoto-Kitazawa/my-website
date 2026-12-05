@@ -54,7 +54,8 @@ function startCycle() {
 function cycleNow() {
   const c = state.cycle;
   const n = c.segs.length;
-  const pos = (c.t / SEG_SECONDS) % n;
+  // 待機中は、終わったばかりの過程の終点に留まる（次の過程の表示に切り替えない）
+  const pos = c.holding ? c.heldSeg + 1 - 1e-9 : (c.t / SEG_SECONDS) % n;
   const si = Math.floor(pos);
   const f = (pos - si) * SEG_SAMPLES;
   const i = Math.min(SEG_SAMPLES - 1, Math.floor(f));
@@ -76,7 +77,8 @@ function cycleTick(now) {
   const dt = lastCycleTime === null ? 0 : Math.min((now - lastCycleTime) / 1000, 0.05);
   lastCycleTime = now;
   if (state.paused) { if (c.holdUntil > now) c.holdUntil += dt * 1000; return; }
-  if (now < (c.holdUntil || 0)) return;
+  if (c.holding && now >= (c.holdUntil || 0)) c.holding = false;
+  if (c.holding) return;
   const before = Math.floor(c.t / SEG_SECONDS);
   let nt = c.t + dt;
   const after = Math.floor(nt / SEG_SECONDS);
@@ -84,6 +86,7 @@ function cycleTick(now) {
     nt = after * SEG_SECONDS;
     c.holdUntil = now + HOLD_MS;
     c.heldSeg = (after - 1) % c.segs.length;
+    c.holding = true;
   }
   c.t = nt;
 }
@@ -92,70 +95,118 @@ function cycleTick(now) {
 const trim = v => String(parseFloat(v.toFixed(3)));
 const factor = (x, sym) => Math.abs(x - 1) < 1e-9 ? sym : `${trim(x)}${sym}`;
 
-// U = 3/2 · p · V を分数で描く（フォント24px）。above=true なら点の上、false なら下
-function drawUFormula(q, P, above, rightSide, name) {
-  const fs = 22;
-  const parts = [['U', null, name], [' = ', null], ['3', '2'], [` · ${factor(q.p, 'p₀')} · ${factor(q.V, 'V₀')}`, null]];
-  ctx.font = `${fs}px serif`;
-  const wid = ([t, d, sub]) => d ? ctx.measureText('3').width + 8 : ctx.measureText(t).width + (sub ? fs * 0.7 : 0);
-  const total = parts.reduce((s, p) => s + wid(p), 0);
-  const x0 = Math.max(4, Math.min(S - total - 4, rightSide ? P.x - 6 : P.x - total + 6));
-  const my = above ? P.y - 30 : P.y + 30;
-  ctx.fillStyle = 'rgba(26,26,26,0.85)';
-  ctx.fillRect(x0 - 4, my - fs * 0.95, total + 8, fs * 1.9);
-  ctx.fillStyle = '#ff9a8a';
-  ctx.strokeStyle = '#ff9a8a';
-  ctx.lineWidth = 1.5;
+// ---------- 数式の描画 ----------
+// トークン：文字列／{s, sub?, it?}＝記号（物理量 it:true はイタリック、添え字はローマン体）／{n, d}＝分数
+const fontOf = (fs, it) => `${it ? 'italic ' : ''}${fs}px serif`;
+function mathTokW(t, fs) {
+  if (typeof t === 'string') { ctx.font = fontOf(fs); return ctx.measureText(t).width; }
+  if (t.n !== undefined) {
+    ctx.font = fontOf(fs * 0.8);
+    return Math.max(ctx.measureText(t.n).width, ctx.measureText(t.d).width) + 8;
+  }
+  ctx.font = fontOf(fs, t.it); let w = ctx.measureText(t.s).width;
+  if (t.sub !== undefined) { ctx.font = fontOf(fs * 0.65); w += ctx.measureText(t.sub).width + 2; }
+  return w;
+}
+const mathW = (tokens, fs) => tokens.reduce((s, t) => s + mathTokW(t, fs), 0);
+
+function mathDraw(tokens, x, cy, fs, color) {
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.4;
   ctx.textBaseline = 'middle';
-  let x = x0;
-  parts.forEach(p => {
-    const w = wid(p);
-    if (p[1]) {
-      ctx.textAlign = 'center';
-      ctx.font = `${fs * 0.8}px serif`;
-      ctx.fillText(p[0], x + w / 2, my - fs * 0.38);
-      ctx.fillText(p[1], x + w / 2, my + fs * 0.4);
-      ctx.beginPath(); ctx.moveTo(x + 1, my); ctx.lineTo(x + w - 1, my); ctx.stroke();
-      ctx.font = `${fs}px serif`;
-    } else {
+  ctx.textAlign = 'left';
+  tokens.forEach(t => {
+    const w = mathTokW(t, fs);
+    if (typeof t === 'string') {
+      ctx.font = fontOf(fs); ctx.fillText(t, x, cy);
+    } else if (t.n !== undefined) {
+      ctx.font = fontOf(fs * 0.8); ctx.textAlign = 'center';
+      ctx.fillText(t.n, x + w / 2, cy - fs * 0.5);
+      ctx.fillText(t.d, x + w / 2, cy + fs * 0.5);
       ctx.textAlign = 'left';
-      ctx.fillText(p[0], x, my);
-      if (p[2]) {
-        ctx.font = `${fs * 0.65}px serif`;
-        ctx.fillText(p[2], x + ctx.measureText('U').width * 1.4, my + fs * 0.25);
-        ctx.font = `${fs}px serif`;
+      ctx.beginPath(); ctx.moveTo(x + 1, cy); ctx.lineTo(x + w - 1, cy); ctx.stroke();
+    } else {
+      ctx.font = fontOf(fs, t.it); ctx.fillText(t.s, x, cy);
+      if (t.sub !== undefined) {
+        const w1 = ctx.measureText(t.s).width;
+        ctx.font = fontOf(fs * 0.65); ctx.fillText(t.sub, x + w1 + 1, cy + fs * 0.28);
       }
     }
     x += w;
   });
+  return x;
 }
 
-// ΔU = U終 − U始 の計算（グラフ上部）。過程が終わると結果の数値も出す
-function drawDeltaU(seg, holding) {
+// 物理量の記号（イタリック）と、係数つき p₀・V₀
+const sym = (s, sub) => ({ s, sub, it: true });
+const qty = (x, name) => (Math.abs(x - 1) < 1e-9 ? [] : [trim(x)]).concat([sym(name, '0')]);
+const frac32 = q => [{ n: '3', d: '2' }, ' · ', ...qty(q.p, 'p'), ' · ', ...qty(q.V, 'V')];
+
+// 各点の U = 3/2 · p · V（グラフ上）。above=true なら点の上、false なら下
+function drawUFormula(q, P, above, rightSide, name) {
+  const fs = 22;
+  const tokens = [sym('U', name), ' = ', ...frac32(q)];
+  const total = mathW(tokens, fs);
+  const x0 = Math.max(4, Math.min(S - total - 4, rightSide ? P.x - 6 : P.x - total + 6));
+  const my = above ? P.y - 30 : P.y + 30;
+  ctx.fillStyle = 'rgba(26,26,26,0.85)';
+  ctx.fillRect(x0 - 4, my - fs * 0.95, total + 8, fs * 1.9);
+  mathDraw(tokens, x0, my, fs, '#ff9a8a');
+}
+
+// ΔU と W′（気体がした仕事）の計算式（グラフの下）。等号の位置を縦にそろえ、過程が終わると結果の数値も出す
+function drawCalcPanel(seg, holding, Wseg) {
   const c = state.cycle, n = c.segs.length;
   const i = c.segs.indexOf(seg);
   const a = stateName(i), b = stateName((i + 1) % n);
   const q0 = seg.pts[0], q1 = seg.pts[seg.pts.length - 1];
-  const f = q => `3/2·${factor(q.p, 'p₀')}·${factor(q.V, 'V₀')}`;
   const dU = energyU(q1) - energyU(q0);
-  const sign = dU > 1e-9 ? '+' : dU < -1e-9 ? '−' : '';
-  const lines = [
-    `ΔU = U${sub(b)} − U${sub(a)}（${a}→${b}）`,
-    `   = ${f(q1)} − ${f(q0)}`,
-    holding ? `   = ${sign}${Math.abs(dU).toFixed(2)} p₀V₀` : '   = …'
+  const val = v => Math.abs(v) < 1e-9 ? ['0'] : [`${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(2)} `, sym('p', '0'), sym('V', '0')];
+  const fs = 19;
+  const uRows = [
+    { lhs: ['Δ', sym('U')], rhs: [sym('U', b), ' − ', sym('U', a), `  （${a}→${b}）`] },
+    { lhs: [], rhs: [...frac32(q1), ' − ', ...frac32(q0)] },
+    { lhs: [], rhs: holding ? val(dU) : ['…'] }
   ];
+  const noVol = Math.abs(q1.V - q0.V) < 1e-9;
+  const wRows = [
+    { lhs: [sym('W′')], rhs: ['塗った面積', `  （${a}→${b}）`] },
+    { lhs: [], rhs: holding ? val(Wseg) : ['…'] },
+    { note: noVol ? '（体積が変わらないので面積なし）' : '' }
+  ];
+  const eq = ' = ', gap = 12, rowH = [30, 46, 30], top = plot.y0 + 50, boxH = rowH[0] + rowH[1] + rowH[2] + 8;
+  const layoutOf = rows => {
+    const lhsW = Math.max(0, ...rows.filter(r => r.lhs).map(r => mathW(r.lhs, fs)));
+    const eqW = mathTokW(eq, fs);
+    const rhsW = Math.max(0, ...rows.filter(r => r.rhs).map(r => mathW(r.rhs, fs)));
+    return { lhsW, eqW, w: 20 + lhsW + eqW + rhsW };
+  };
   ctx.save();
-  ctx.font = 'bold 15px sans-serif';
-  const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 16;
-  const x = plot.x0 + 10, y = plot.y0 - plot.size + 10;
-  ctx.fillStyle = 'rgba(26,26,26,0.9)';
-  ctx.fillRect(x, y, w, lines.length * 22 + 10);
-  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-  ctx.fillStyle = '#ff9a8a';
-  lines.forEach((l, k) => ctx.fillText(l, x + 8, y + 7 + k * 22));
+  const Lu = layoutOf(uRows), Lw = layoutOf(wRows);
+  const boxW = Math.max(Lu.w, Lw.w);            // 2つの箱の横幅をそろえる
+  const x0 = Math.max(4, plot.x0 + (plot.size - boxW * 2 - gap) / 2);
+  const drawBox = (x, rows, L, color) => {
+    ctx.fillStyle = 'rgba(40,40,40,0.9)';
+    ctx.fillRect(x, top, boxW, boxH);
+    let y = top + 4;
+    rows.forEach((r, k) => {
+      const cy = y + rowH[k] / 2;
+      if (r.note !== undefined) {
+        ctx.font = '14px sans-serif'; ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(r.note, x + 10, cy);
+      } else {
+        mathDraw(r.lhs, x + 10, cy, fs, color);
+        mathDraw([eq], x + 10 + L.lhsW, cy, fs, color);                 // 等号の位置は全行で共通
+        mathDraw(r.rhs, x + 10 + L.lhsW + L.eqW, cy, fs, color);
+      }
+      y += rowH[k];
+    });
+  };
+  drawBox(x0, uRows, Lu, '#ff9a8a');
+  drawBox(x0 + boxW + gap, wRows, Lw, Wseg >= 0 ? '#7ee787' : '#ff8fa3');
   ctx.restore();
-}
-const sub = name => name;
+}const sub = name => name;
 
 function drawCalc(now) {
   const c = state.cycle;
@@ -173,7 +224,7 @@ function drawCalc(now) {
     drawUFormula(q, P, q.p >= cenP, q.V >= cenV, stateName(i));
   });
   // 仕事：その過程のp-Vグラフの下の面積（定積分）
-  const holding = now < (c.holdUntil || 0);
+  const holding = !!c.holding;
   let seg, pts;
   if (holding) { seg = c.segs[c.heldSeg]; pts = seg.pts; }
   else {
@@ -193,21 +244,7 @@ function drawCalc(now) {
     ctx.fillStyle = Wseg >= 0 ? 'rgba(126,231,135,0.35)' : 'rgba(255,143,163,0.35)';
     ctx.fill();
   }
-  drawDeltaU(seg, holding);
-  if (holding) {
-    const first = seg.pts[0], last = seg.pts[seg.pts.length - 1];
-    const mx = (first.V + last.V) / 2;
-    const my = Math.abs(last.V - first.V) < 1e-9 ? first.p : Math.min(first.p, last.p) / 2;
-    const P = toPx(mx, my);
-    const txt = Math.abs(Wseg) < 1e-9 ? '仕事 W = 0（体積が変わらない）' : `仕事 W = ${Wseg > 0 ? '+' : '−'}${Math.abs(Wseg).toFixed(2)} p₀V₀（塗った面積）`;
-    ctx.font = 'bold 15px sans-serif';
-    const w = ctx.measureText(txt).width;
-    const x = Math.max(4, Math.min(S - w - 14, P.x - w / 2)), y = P.y - 11;
-    ctx.fillStyle = 'rgba(20,20,20,0.9)';
-    ctx.fillRect(x - 6, y - 4, w + 12, 26);
-    ctx.fillStyle = Wseg >= 0 ? '#7ee787' : '#ff8fa3';
-    ctx.fillText(txt, x, y);
-  }
+  drawCalcPanel(seg, holding, Wseg);
   ctx.restore();
 }
 function cycleSummaryHTML() {
@@ -215,7 +252,7 @@ function cycleSummaryHTML() {
   const eff = c.Qin > 0 ? c.W / c.Qin * 100 : 0;
   return `<b>サイクル完成！</b>（動いています）<br>` +
     `吸収した熱 Q<sub>in</sub> = ${fmt(c.Qin)}, 放出した熱 Q<sub>out</sub> = ${fmt(c.Qout)}<br>` +
-    `外にした仕事 W = <span class="em">${fmt(c.W)}</span>` +
+    `気体がした仕事 W′ = <span class="em">${fmt(c.W)}</span>` +
     (c.W < 0 ? '（負：外から仕事をされるサイクル）' : '') +
     `<br>熱効率 e = ${c.W > 0 ? `<span class="em">${eff.toFixed(1)}%</span>` : '―'}`;
 }
@@ -345,7 +382,7 @@ function drawCylinder(now) {
   cctx.fillStyle = '#ccc';
   const mv = info.dV > 0.02 ? '膨張' : info.dV < -0.02 ? '圧縮' : '体積一定';
   cctx.fillText(`${TYPES[info.seg.type].name}：${mv}`, margin, 18);
-  const wtxt = info.dV > 0.02 ? 'W > 0：正の仕事（気体が外へ仕事をする）' : info.dV < -0.02 ? 'W < 0：負の仕事（気体が外から仕事をされる）' : 'W = 0：仕事なし';
+  const wtxt = info.dV > 0.02 ? 'W′ > 0：正の仕事（気体が外へ仕事をする）' : info.dV < -0.02 ? 'W′ < 0：負の仕事（気体が外から仕事をされる）' : 'W′ = 0：仕事なし';
   cctx.fillStyle = info.dV > 0.02 ? '#7ee787' : info.dV < -0.02 ? '#ff8fa3' : '#999';
   cctx.fillText(wtxt, margin, 36);
   cctx.fillStyle = '#ff7a70';

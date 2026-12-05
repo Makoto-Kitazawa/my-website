@@ -9,13 +9,17 @@ function layoutCanvas() {
   canvas.width = S * dpr;
   canvas.height = S * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const L = 44, B = 44, margin = 14;
-  plot.size = S - L - margin - 0;
+  updatePlot();
+}
+
+// 作図領域。計算表示中は、グラフの下に式を置く余白をとる
+const CALC_H = 124;
+function updatePlot() {
+  const L = 44, B = 44 + (showCalc && state.mode === 'cycle' ? CALC_H : 0), margin = 14;
   plot.size = Math.min(S - L - margin, S - B - margin);
   plot.x0 = L;
   plot.y0 = S - B;
 }
-
 function polyline(pts, color, width, dash) {
   ctx.beginPath();
   pts.forEach((q, i) => { const c = toPx(q.V, q.p); i ? ctx.lineTo(c.x, c.y) : ctx.moveTo(c.x, c.y); });
@@ -48,6 +52,7 @@ function arrowOnCurve(pts, color) {
 const stateName = i => String.fromCharCode(65 + i);   // A, B, C ...
 
 function draw(now) {
+  updatePlot();
   ctx.clearRect(0, 0, S, S);
   const P = plot;
 
