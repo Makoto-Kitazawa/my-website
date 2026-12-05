@@ -84,6 +84,12 @@
       "icon": "📈",
       "description": "測定値の平均と標準誤差をグラフに表示"
     },
+    "0C_galton-board": {
+      "title": "ガルトンボードで正規分布を作ろう",
+      "category": "数学用ファイル",
+      "icon": "🎱",
+      "description": "1000個の玉を落として二項分布を可視化"
+    },
     "10_young-experiment": {
       "title": "ヤングの実験",
       "category": "物理用ファイル",
