@@ -33,19 +33,21 @@
       </label>
       <div class="choose-hint">補助線上の大きな点（碁盤の線との交点）をタップ、またはなぞって選びます</div>
     </div>
-
+    <center>
+      <div class="panel-buttons">
+        <button id="pauseBtn">一時停止</button>
+        <button id="undoBtn">ひとつ戻る</button>
+        <button id="resetBtn">最初から</button>
+        <label class="opt"><input type="checkbox" id="calcToggle">計算の様子を表示（内部エネルギー・仕事）</label>
+      </div>
+    </center>
       <table id="stateTable">
         <thead><tr><th>状態</th><th>p</th><th>V</th><th>T/T₀</th></tr></thead>
         <tbody></tbody>
       </table>
       <canvas id="cylCanvas"></canvas>
       <div class="note">単位は始めの点 (p₀, V₀) を 1 とした比。温度は pV に比例（T₀ = p₀V₀ のとき 1）。断熱変化は単原子分子理想気体（γ = 5/3）。</div>
-      <div class="panel-buttons">
-        <button id="pauseBtn" hidden>一時停止</button>
-        <button id="undoBtn">ひとつ戻る</button>
-        <button id="resetBtn">最初から</button>
-      </div>
-      <label class="opt"><input type="checkbox" id="calcToggle">計算の様子を表示（内部エネルギー・仕事）</label>
+      <br><br>
     </aside>
 
     <div id="graphWrap">
